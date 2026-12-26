@@ -1,0 +1,401 @@
+{
+  "name": "numbered-tabs-side-bar",
+  "displayName": "Numbered Tabs Side Bar",
+  "description": "Numbered list of open tabs in the side bar",
+  "version": "0.1.0",
+  "publisher": "yudaikobayashi",
+  "license": "MIT",
+  "icon": "icon.png",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "vertical tabs",
+    "tab number",
+    "tab index",
+    "open editors",
+    "sidebar"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yudaikobayashi/vscode-numbered-tabs"
+  },
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "numberedTabsContainer",
+          "title": "Numbered Tabs",
+          "icon": "$(list-ordered)"
+        }
+      ]
+    },
+    "views": {
+      "numberedTabsContainer": [
+        {
+          "id": "numberedTabs",
+          "type": "webview",
+          "name": "Numbered Tabs",
+          "icon": "$(list-ordered)"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "numberedTabs.openToSide",
+        "title": "Open to the Side"
+      },
+      {
+        "command": "numberedTabs.revealWindows",
+        "title": "Reveal in File Explorer"
+      },
+      {
+        "command": "numberedTabs.revealMac",
+        "title": "Reveal in Finder"
+      },
+      {
+        "command": "numberedTabs.revealLinux",
+        "title": "Open Containing Folder"
+      },
+      {
+        "command": "numberedTabs.reopenWith",
+        "title": "Reopen Editor With..."
+      },
+      {
+        "command": "numberedTabs.copyPath",
+        "title": "Copy Path"
+      },
+      {
+        "command": "numberedTabs.copyRelativePath",
+        "title": "Copy Relative Path"
+      },
+      {
+        "command": "numberedTabs.save",
+        "title": "Save",
+        "enablement": "isDirty"
+      },
+      {
+        "command": "numberedTabs.revert",
+        "title": "Revert File",
+        "enablement": "isDirty"
+      },
+      {
+        "command": "numberedTabs.compareSaved",
+        "title": "Compare with Saved",
+        "enablement": "isDirty"
+      },
+      {
+        "command": "numberedTabs.compareSelected",
+        "title": "Compare with Selected"
+      },
+      {
+        "command": "numberedTabs.selectForCompare",
+        "title": "Select for Compare"
+      },
+      {
+        "command": "numberedTabs.close",
+        "title": "Close"
+      },
+      {
+        "command": "numberedTabs.closeOthers",
+        "title": "Close Others"
+      },
+      {
+        "command": "numberedTabs.closeSaved",
+        "title": "Close Saved"
+      },
+      {
+        "command": "numberedTabs.closeAll",
+        "title": "Close All"
+      },
+      {
+        "command": "numberedTabs.newUntitled",
+        "title": "New Untitled Text File"
+      },
+      {
+        "command": "numberedTabs.saveAll",
+        "title": "Save All"
+      },
+      {
+        "command": "numberedTabs.closeAllEditors",
+        "title": "Close All Editors"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "numberedTabs.openToSide",
+        "key": "ctrl+enter",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.revealWindows",
+        "key": "shift+alt+r",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.revealMac",
+        "key": "alt+cmd+r",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.revealLinux",
+        "key": "ctrl+alt+r",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.copyPath",
+        "key": "shift+alt+c",
+        "win": "shift+alt+c",
+        "mac": "alt+cmd+c",
+        "linux": "ctrl+alt+c",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.copyRelativePath",
+        "key": "ctrl+k ctrl+shift+c",
+        "win": "ctrl+k ctrl+shift+c",
+        "mac": "shift+alt+cmd+c",
+        "linux": "ctrl+shift+alt+c",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.compareSaved",
+        "key": "ctrl+k d",
+        "mac": "cmd+k d",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.close",
+        "key": "ctrl+f4",
+        "win": "ctrl+f4",
+        "mac": "cmd+w",
+        "linux": "ctrl+w",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.closeSaved",
+        "key": "ctrl+k u",
+        "mac": "cmd+k u",
+        "when": "numberedTabs.labelOnly"
+      },
+      {
+        "command": "numberedTabs.closeAll",
+        "key": "ctrl+k w",
+        "mac": "cmd+k w",
+        "when": "numberedTabs.labelOnly"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "numberedTabs.newUntitled",
+          "group": "1_actions@1",
+          "when": "view == numberedTabs"
+        },
+        {
+          "command": "numberedTabs.saveAll",
+          "group": "1_actions@2",
+          "when": "view == numberedTabs"
+        },
+        {
+          "command": "numberedTabs.closeAllEditors",
+          "group": "1_actions@3",
+          "when": "view == numberedTabs"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "numberedTabs.openToSide",
+          "group": "navigation@10",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile"
+        },
+        {
+          "command": "numberedTabs.revealWindows",
+          "group": "navigation@20",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile && isWindows"
+        },
+        {
+          "command": "numberedTabs.revealMac",
+          "group": "navigation@20",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile && isMac"
+        },
+        {
+          "command": "numberedTabs.revealLinux",
+          "group": "navigation@20",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile && isLinux"
+        },
+        {
+          "command": "numberedTabs.reopenWith",
+          "group": "1_open@10",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab'"
+        },
+        {
+          "command": "numberedTabs.copyPath",
+          "group": "1_cutcopypaste@10",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile"
+        },
+        {
+          "command": "numberedTabs.copyRelativePath",
+          "group": "1_cutcopypaste@20",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile"
+        },
+        {
+          "command": "numberedTabs.save",
+          "group": "2_save@10",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && (isFile || isUntitled)"
+        },
+        {
+          "command": "numberedTabs.revert",
+          "group": "2_save@20",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile"
+        },
+        {
+          "command": "numberedTabs.compareSaved",
+          "group": "3_compare@10",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile"
+        },
+        {
+          "command": "numberedTabs.compareSelected",
+          "group": "3_compare@20",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile && resourceSelectedForCompare"
+        },
+        {
+          "command": "numberedTabs.selectForCompare",
+          "group": "3_compare@30",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab' && isFile"
+        },
+        {
+          "command": "numberedTabs.close",
+          "group": "4_close@10",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab'"
+        },
+        {
+          "command": "numberedTabs.closeOthers",
+          "group": "4_close@20",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab'"
+        },
+        {
+          "command": "numberedTabs.closeSaved",
+          "group": "4_close@30",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab'"
+        },
+        {
+          "command": "numberedTabs.closeAll",
+          "group": "4_close@40",
+          "when": "webviewId == 'numberedTabs' && webviewSection == 'tab'"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "numberedTabs.openToSide",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.revealWindows",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.revealMac",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.revealLinux",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.reopenWith",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.copyRelativePath",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.save",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.revert",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.compareSaved",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.compareSelected",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.selectForCompare",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.close",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.closeOthers",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.closeSaved",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.closeAll",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.newUntitled",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.saveAll",
+          "when": "false"
+        },
+        {
+          "command": "numberedTabs.closeAllEditors",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Numbered Tabs",
+      "properties": {
+        "numberedTabs.claudeStatus": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Show status marks on Claude Code tabs. Reads Claude Code's local files."
+        }
+      }
+    }
+  }
+}

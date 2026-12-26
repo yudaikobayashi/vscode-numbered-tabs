@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src {{source}} data:; font-src {{source}}; style-src 'nonce-{{nonce}}'; script-src 'nonce-{{nonce}}'">
+<style nonce="{{nonce}}">
+  body { margin: 0; padding: 0; user-select: none; cursor: default;
+    font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-sideBar-foreground, var(--vscode-foreground)); }
+  #list { position: relative; }
+  .row, .group { display: flex; align-items: center; height: 22px; line-height: 22px; padding: 0 8px; white-space: pre; }
+  .row { cursor: pointer; }
+  .group { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .row:hover { background: var(--vscode-list-hoverBackground); color: var(--vscode-list-hoverForeground); }
+  .row.active { background: var(--vscode-list-inactiveSelectionBackground); color: var(--vscode-list-inactiveSelectionForeground); }
+  body.focused .row.active { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+  .row.menu { outline: 1px solid var(--vscode-list-focusOutline, var(--vscode-focusBorder)); outline-offset: -1px; }
+  .number { flex: none; width: 18px; height: 18px; line-height: 18px; margin-right: 6px; border-radius: 4px; text-align: center;
+    font-size: 11px; font-variant-numeric: tabular-nums; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .icon { flex: none; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 6px; }
+  .icon img { width: 16px; height: 16px; }
+  .name { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+  .dir { flex: 0 9 auto; overflow: hidden; text-overflow: ellipsis; margin-left: .5em; font-size: .9em; opacity: .7; }
+  .dirty { flex: none; margin-left: .5em; }
+  body.dragging .row { cursor: grabbing; }
+  body.dragging .row:hover:not(.active) { background: none; }
+  .row.dragged { opacity: .5; }
+  #line { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; pointer-events: none;
+    background: var(--vscode-list-dropBetweenBackground, var(--vscode-focusBorder)); }
+</style>
+</head>
+<body data-vscode-context='{"preventDefaultContextMenuItems": true}'>
+<div id="list" role="listbox" aria-label="Numbered Tabs"></div>
+<script nonce="{{nonce}}">
+  const vscode = acquireVsCodeApi();
+  const list = document.getElementById('list');
+  const line = Object.assign(document.createElement('div'), { id: 'line', hidden: true });
+  const fonts = new Map(); // url -> FontFace
+  let latest = [];
+  let drag; // { row, el, y, moving, to }
+
+  function make(tag, className, text) {
+    const el = document.createElement(tag);
+    el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function makeIcon(icon) {
+    const el = make('span', 'icon', icon?.char);
+    if (icon?.url) {
+      const img = make('img', '');
+      img.draggable = false;
+      img.src = icon.url;
+      el.append(img);
+    } else if (icon) {
+      el.style.fontFamily = `"${icon.font}"`;
+      if (icon.color) el.style.color = icon.color;
+      if (icon.size) el.style.fontSize = icon.size;
+    }
+    return el;
+  }
+
+  function loadFonts(wanted) {
+    for (const f of wanted) {
+      if (fonts.has(f.url)) continue;
+      const face = new FontFace(f.id, `url("${f.url}")`, { weight: f.weight ?? 'normal', style: f.style ?? 'normal' });
+      fonts.set(f.url, face);
+      document.fonts.add(face);
+    }
+    for (const [url, face] of fonts) {
+      if (wanted.some(f => f.url === url)) continue;
+      document.fonts.delete(face);
+      fonts.delete(url);
+    }
+  }
+
+  const rows = () => [...list.querySelectorAll('.row')];
+
+  function render() {
+    const active = list.querySelector('.active')?.dataset.key;
+    list.replaceChildren(line);
+    for (const group of latest) {
+      if (group.name) list.append(make('div', 'group', group.name));
+      for (const row of group.rows) {
+        const el = make('div', 'row' + (row.active ? ' active' : ''));
+        el.row = row;
+        el.dataset.key = `${row.column}:${row.index}`;
+        el.title = row.title;
+        el.setAttribute('role', 'option');
+        el.setAttribute('aria-selected', row.active);
+        el.dataset.vscodeContext = JSON.stringify({
+          webviewSection: 'tab', column: row.column, index: row.index, isFile: row.file, isUntitled: row.untitled, isDirty: row.dirty
+        });
+        el.append(make('span', 'number', row.index + 1), makeIcon(row.icon), make('span', 'name', row.label));
+        if (row.dir) el.append(make('span', 'dir', row.dir));
+        if (row.dirty) el.append(make('span', 'dirty', '●'));
+        list.append(el);
+        if (row.active && el.dataset.key !== active) el.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    latest = e.data.groups;
+    loadFonts(e.data.fonts);
+    if (!drag) render();
+  });
+
+  const send = (type, row, more) => vscode.postMessage({ type, column: row.column, index: row.index, ...more });
+
+  list.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.row');
+    if (e.button === 1) e.preventDefault(); // no autoscroll
+    if (!el || e.button !== 0) return;
+    drag = { row: el.row, el, y: e.clientY };
+    list.setPointerCapture(e.pointerId);
+  });
+
+  list.addEventListener('pointermove', e => {
+    if (drag && !(e.buttons & 1)) return endDrag(); // the release was missed
+    if (!drag || (!drag.moving && Math.abs(e.clientY - drag.y) < 5)) return;
+    drag.moving = true;
+    document.body.classList.add('dragging');
+    drag.el.classList.add('dragged');
+    const group = rows().filter(el => el.row.column === drag.row.column);
+    // The gap nearest to the pointer: gap i is above row i.
+    let gap = group.findIndex(el => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+    if (gap < 0) gap = group.length;
+    line.style.top = `${gap < group.length ? group[gap].offsetTop : group.at(-1).offsetTop + 22}px`;
+    line.hidden = false;
+    drag.to = gap > drag.row.index ? gap - 1 : gap;
+    if (e.clientY < 15) window.scrollBy(0, -8);
+    else if (e.clientY > window.innerHeight - 15) window.scrollBy(0, 8);
+  });
+
+  function endDrag() {
+    drag = undefined;
+    line.hidden = true;
+    document.body.classList.remove('dragging');
+    render();
+  }
+
+  list.addEventListener('pointerup', e => {
+    if (!drag || e.button !== 0) return;
+    const { row, moving, to } = drag;
+    endDrag();
+    if (!moving) send('open', row);
+    else if (to !== row.index) send('move', row, { to });
+  });
+  list.addEventListener('pointercancel', () => drag && endDrag());
+
+  list.addEventListener('auxclick', e => {
+    const el = e.target.closest('.row');
+    if (el && e.button === 1) send('close', el.row);
+  });
+
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && drag) endDrag(); });
+
+  const clearMenu = () => list.querySelector('.menu')?.classList.remove('menu');
+  window.addEventListener('contextmenu', e => {
+    clearMenu();
+    e.target.closest?.('.row')?.classList.add('menu');
+  }, true);
+  window.addEventListener('pointerdown', clearMenu, true);
+
+  window.addEventListener('focus', () => document.body.classList.add('focused'));
+  window.addEventListener('blur', () => { document.body.classList.remove('focused'); clearMenu(); });
+  vscode.postMessage({ type: 'ready' });
+</script>
+</body>
+</html>
